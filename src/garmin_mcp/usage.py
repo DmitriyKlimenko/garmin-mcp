@@ -1,6 +1,6 @@
 """Tool usage journal.
 
-The server writes one line per tool call to usage.log in the project folder:
+The server writes one line per tool call to ~/Library/Logs/garmin-mcp/usage.log:
 time, tool, arguments (dates, types, ids), how long it took and how big the
 answer was. No Garmin data goes into the log, only its size.
 
@@ -17,7 +17,9 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any
 
-LOG_FILE = Path(__file__).resolve().parents[2] / "usage.log"
+# Not next to the code: when the server runs straight from GitHub (uvx), the code lives
+# in uv's cache, which can be wiped at any time. ~/Library/Logs is where macOS apps keep logs.
+LOG_FILE = Path("~/Library/Logs/garmin-mcp/usage.log").expanduser()
 
 # Rough token estimate. Plain text is ~4 characters per token; our answers are JSON
 # full of numbers, braces and quotes, which split into more tokens: ~3 chars/token.
@@ -55,6 +57,7 @@ async def usage_middleware(ctx: Any, call_next: Any) -> Any:
             "tokens": chars // CHARS_PER_TOKEN,
             "error": is_error,
         }
+        LOG_FILE.parent.mkdir(parents=True, exist_ok=True)
         with LOG_FILE.open("a", encoding="utf-8") as f:
             f.write(json.dumps(entry, ensure_ascii=False) + "\n")
     except Exception:

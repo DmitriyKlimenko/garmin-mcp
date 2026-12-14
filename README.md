@@ -13,82 +13,68 @@
 
 ---
 
-## Встановлення (Mac, ~15 хвилин, один раз)
+## Встановлення (Mac, ~5 хвилин, один раз)
 
-Усі команди вводяться в програмі **Terminal** (Cmd+Пробіл → «Terminal»). Кожну команду копіюй повністю і натискай Enter.
+Потрібно: **Claude Desktop** з виконаним входом і акаунт **Garmin Connect** (той, що в застосунку Garmin на телефоні). Акаунт GitHub **не потрібен**.
 
-### 1. Потрібно мати
+### Спосіб 1: Claude встановить сам (рекомендовано)
 
-- **Claude Desktop**, встановлений і з виконаним входом.
-- Акаунт **Garmin Connect** (той, що в застосунку Garmin на телефоні).
-- Доступ до цього репозиторію на GitHub (власник репозиторію додає тебе як collaborator).
+1. Відкрий Claude Desktop і перейди на вкладку **Code**.
+2. Встав цей текст і надішли:
 
-### 2. Встанови `uv`
+   > Підключи до мого Claude Desktop MCP-сервер Garmin з https://github.com/DmitriyKlimenko/garmin-mcp. Кроки:
+   > 1. Якщо немає `~/.local/bin/uv`, встанови uv: `curl -LsSf https://astral.sh/uv/install.sh | sh`.
+   > 2. У файлі `~/Library/Application Support/Claude/claude_desktop_config.json` додай у `mcpServers` сервер `garmin`: command — повний шлях до `~/.local/bin/uvx`, args — `["--from", "git+https://github.com/DmitriyKlimenko/garmin-mcp", "garmin-mcp"]`. Решту файлу не змінюй, перед зміною зроби резервну копію.
+   > 3. Перевір, що сервер запускається.
+   > 4. Мій пароль від Garmin не вводь: скажи мені, яку команду запустити в Terminal для входу в Garmin.
 
-`uv` — програма, яка встановлює Python і все потрібне для сервера.
+3. Claude проситиме дозволу на кожну дію — читай і дозволяй.
+4. В кінці Claude попросить тебе **самій** увійти в Garmin: відкрий **Terminal** (Cmd+Пробіл → «Terminal»), встав команду з розділу [Вхід у Garmin](#вхід-у-garmin) і введи email, пароль і, якщо попросить, код підтвердження.
+5. **Повністю закрий Claude Desktop (Cmd+Q)** і відкрий знову.
+6. Перевір: напиши в новому чаті «Скільки кроків я зробила вчора?» і дозволь Claude використати інструмент `garmin`.
+
+### Спосіб 2: вручну
+
+Усі команди вводяться в **Terminal**. Копіюй кожну повністю і натискай Enter.
+
+1. Встанови `uv` (програма, яка сама завантажує сервер і все потрібне для нього), потім закрий і знову відкрий Terminal:
+
+   ```bash
+   curl -LsSf https://astral.sh/uv/install.sh | sh
+   ```
+
+2. Увійди в Garmin — див. [Вхід у Garmin](#вхід-у-garmin).
+
+3. Ця команда виведе готовий рядок налаштувань саме для твого Mac:
+
+   ```bash
+   echo "\"garmin\": {\"command\": \"$HOME/.local/bin/uvx\", \"args\": [\"--from\", \"git+https://github.com/DmitriyKlimenko/garmin-mcp\", \"garmin-mcp\"]}"
+   ```
+
+4. У Claude Desktop: **Settings → Developer → Edit Config**. Відкриється файл `claude_desktop_config.json`.
+   - Якщо в ньому немає `"mcpServers"`, зроби вміст таким (встав свій рядок замість `…`):
+
+     ```json
+     {
+       "mcpServers": {
+         …
+       }
+     }
+     ```
+
+   - Якщо `"mcpServers"` вже є, додай свій рядок усередину фігурних дужок після `"mcpServers": {` і постав кому після нього, якщо далі є інші сервери.
+
+5. Збережи файл, **повністю закрий Claude Desktop (Cmd+Q)** і відкрий знову.
+
+### Вхід у Garmin
+
+Один раз, у **Terminal**:
 
 ```bash
-curl -LsSf https://astral.sh/uv/install.sh | sh
+~/.local/bin/uvx --from git+https://github.com/DmitriyKlimenko/garmin-mcp garmin-auth
 ```
 
-Після цього **закрий і знову відкрий Terminal**.
-
-### 3. Завантаж код
-
-```bash
-cd ~ && git clone https://github.com/DmitriyKlimenko/garmin-mcp.git
-```
-
-Якщо Mac запропонує встановити «command line developer tools» — погоджуйся, дочекайся кінця і повтори команду.
-
-Git попросить **Username** (твій логін GitHub) і **Password**. Звичайний пароль GitHub тут **не підходить**, потрібен токен:
-
-1. GitHub → аватарка → **Settings → Developer settings → Personal access tokens → Fine-grained tokens → Generate new token**.
-2. **Resource owner:** `DmitriyKlimenko`. **Repository access:** Only select repositories → `garmin-mcp`.
-3. **Permissions → Contents:** Read-only.
-4. **Generate token**, скопіюй його (`github_pat_…`) і встав замість пароля. Символи не відображаються — це нормально.
-
-### 4. Підготуй сервер
-
-```bash
-cd ~/garmin-mcp && ~/.local/bin/uv sync
-```
-
-### 5. Увійди в Garmin (один раз)
-
-```bash
-cd ~/garmin-mcp && ~/.local/bin/uv run garmin-auth
-```
-
-Введи email і пароль від Garmin Connect. Якщо в акаунті увімкнена двофакторна перевірка, введи код з пошти чи застосунку. У кінці має бути: `Logged in as … Tokens saved to …`.
-
-### 6. Підключи до Claude Desktop
-
-Ця команда виведе готовий шматок налаштувань саме для твого Mac:
-
-```bash
-echo "\"garmin\": {\"command\": \"$HOME/.local/bin/uv\", \"args\": [\"--directory\", \"$HOME/garmin-mcp\", \"run\", \"garmin-mcp\"]}"
-```
-
-Далі в Claude Desktop: **Settings → Developer → Edit Config**. Відкриється файл `claude_desktop_config.json`.
-
-- Якщо в ньому немає `"mcpServers"`, зроби його вміст таким (встав свій рядок замість `…`):
-
-  ```json
-  {
-    "mcpServers": {
-      …
-    }
-  }
-  ```
-
-- Якщо `"mcpServers"` вже є, додай свій рядок усередину фігурних дужок після `"mcpServers": {`, а після рядка постав кому, якщо далі є інші сервери.
-
-Збережи файл і **повністю закрий Claude Desktop (Cmd+Q)**, потім відкрий знову.
-
-### 7. Перевір
-
-Напиши в Claude: «Скільки кроків я зробила вчора?». Claude має попросити дозволу використати інструмент `garmin` — дозволь.
+Введи email і пароль від Garmin Connect (пароль під час введення не видно — так і має бути). Якщо в акаунті увімкнена двофакторна перевірка, введи код з пошти чи застосунку. В кінці має бути: `Logged in as … Tokens saved to …`.
 
 ---
 
@@ -111,27 +97,35 @@ echo "\"garmin\": {\"command\": \"$HOME/.local/bin/uv\", \"args\": [\"--director
 
 ## Корисне
 
-**Оновити сервер** (коли власник репозиторію щось змінив):
-
-```bash
-cd ~/garmin-mcp && git pull && ~/.local/bin/uv sync
-```
-
-Потім перезапусти Claude Desktop (Cmd+Q).
+**Оновлення — автоматичні.** Сервер завантажується прямо з GitHub при кожному запуску Claude Desktop, тож нові версії приходять самі після перезапуску (Cmd+Q). Без інтернету сервер не запуститься — але й дані Garmin без інтернету недоступні.
 
 **Claude пише, що токени Garmin не працюють** — увійди заново:
 
 ```bash
-cd ~/garmin-mcp && ~/.local/bin/uv run garmin-auth --force
+~/.local/bin/uvx --from git+https://github.com/DmitriyKlimenko/garmin-mcp garmin-auth --force
 ```
 
-**Які інструменти я використовую і скільки вони займають** (журнал зберігається тільки на твоєму Mac, без даних про здоров'я):
+**Які інструменти я використовую і скільки вони займають** (журнал зберігається тільки на твоєму Mac, у `~/Library/Logs/garmin-mcp/`, без даних про здоров'я):
 
 ```bash
-cd ~/garmin-mcp && ~/.local/bin/uv run garmin-usage
+~/.local/bin/uvx --from git+https://github.com/DmitriyKlimenko/garmin-mcp garmin-usage
 ```
 
 **Як економити ліміт Claude:** для кожної теми відкривай новий чат і питай про конкретний період («за жовтень», а не «за весь час»).
+
+---
+
+## Для розробника
+
+Щоб змінювати код, сервер запускається з локальної папки, а не з GitHub:
+
+```bash
+git clone https://github.com/DmitriyKlimenko/garmin-mcp.git ~/garmin-mcp && cd ~/garmin-mcp && ~/.local/bin/uv sync
+```
+
+У `claude_desktop_config.json`: `"command": "<повний шлях до ~/.local/bin/uv>"`, `"args": ["--directory", "<повний шлях до ~/garmin-mcp>", "run", "garmin-mcp"]`. Команди: `uv run garmin-auth`, `uv run garmin-usage`.
+
+**Увага:** кожен `git push` у `main` потрапляє всім користувачам при наступному запуску їхнього Claude Desktop. Перевіряй зміни локально перед push.
 
 ---
 
